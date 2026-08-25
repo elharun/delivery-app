@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UDS - Admin Dashboard</title>
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: #eef2f5; color: #333; }
+
+        /* Navigation Bar */
+        nav { background: #0066cc; color: white; display: flex; justify-content: space-between; align-items: center; padding: 12px 25px; }
+        .logo { font-weight: bold; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+        .nav-links a { color: white; text-decoration: none; font-size: 14px; margin-left: 15px; }
+
+        /* Dashboard Container */
+        .container { max-width: 1100px; margin: 20px auto; padding: 0 15px; }
+
+        .dashboard-banner { background: #004499; color: white; padding: 12px 20px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; }
+        
+        .card { background: white; border-radius: 0 0 8px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 25px; }
+
+        /* Grid Layout: Orders Left, Map Right */
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        @media (max-width: 768px) { .admin-grid { grid-template-columns: 1fr; } }
+
+        #adminMap { height: 260px; width: 100%; border-radius: 6px; border: 1px solid #ccc; }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #f8f9fa; color: #555; font-weight: 600; }
+
+        /* Status Badges */
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; display: inline-block; }
+        .badge-pending { background: #fff3cd; color: #856404; }
+        .badge-route { background: #cce5ff; color: #004085; }
+        .badge-delivered { background: #d4edda; color: #155724; }
+
+        .agent-list { list-style: none; font-size: 13px; }
+        .agent-item { padding: 8px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav>
+        <div class="logo">🛵 UDS <span>Admin Panel</span></div>
+        <div class="nav-links">
+            <a href="/">Order Form</a>
+            <a href="/employee.html">Driver App</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Dashboard Header Banner -->
+        <div class="dashboard-banner">
+            <h2>Admin Dashboard</h2>
+            <span style="font-size: 13px;">Live Dispatch & Tracking</span>
+        </div>
+
+        <div class="card">
+            <div class="admin-grid">
+                <!-- Incoming Orders Brief -->
+                <div>
+                    <h3 style="margin-bottom: 10px; font-size: 16px;">Active Dispatch Queue</h3>
+                    <ul id="activeQueue" class="agent-list">
+                        <li>Loading live queue...</li>
+                    </ul>
+                </div>
+
+                <!-- Live Map -->
+                <div>
+                    <h3 style="margin-bottom: 10px; font-size: 16px;">Live Fleet Tracker</h3>
+                    <div id="adminMap"></div>
+                </div>
+            </div>
+
+            <!-- Full Orders & Agents Table -->
+            <h3 style="margin-top: 20px; font-size: 16px; border-bottom: 2px solid #f0f0f0; padding-bottom: 8px;">Delivery Agents & Status</h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Pickup Location</th>
+                            <th>Recipient</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminOrderTable">
+                        <!-- Dynamic rows populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize Map
+        const adminMap = L.map('adminMap').setView([9.0765, 7.3986], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(adminMap);
+
+        // Fetch and display live order data
+        async function fetchAdminData() {
+            try {
+                const res = await fetch('/api/orders');
+                const orders = await res.json();
+                
+                const tableBody = document.getElementById('adminOrderTable');
+                const queueList = document.getElementById('activeQueue');
+                
+                tableBody.innerHTML = '';
+                queueList.innerHTML = '';
+
+                if (orders.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="4">No active orders found.</td></tr>';
+                    queueList.innerHTML = '<li>No pending orders in queue.</li>';
+                    return;
+                }
+
+                orders.forEach(order => {
+                    // Determine status class
+                    let badgeClass = 'badge-pending';
+                    if (order.status === 'En Route' || order.status === 'Accepted') badgeClass = 'badge-route';
+                    if (order.status === 'Delivered') badgeClass = 'badge-delivered';
+
+                    // Append to Table
+                    const row = `
+                        <tr>
+                            <td>#${order.id.toString().slice(-5)}</td>
+                            <td>${order.pickup}</td>
+                            <td>${order.recipient} (${order.phone})</td>
+                            <td><span class="badge ${badgeClass}">${order.status}</span></td>
+                        </tr>
+                    `;
+                    tableBody.innerHTML += row;
+
+                    // Append to Queue list
+                    const queueItem = `
+                        <li class="agent-item">
+                            <span><strong>#${order.id.toString().slice(-5)}</strong> - ${order.pickup}</span>
+                            <span class="badge ${badgeClass}">${order.status}</span>
+                        </li>
+                    `;
+                    queueList.innerHTML += queueItem;
+                });
+            } catch (err) {
+                console.error('Error fetching admin data:', err);
+            }
+        }
+
+        fetchAdminData();
+        setInterval(fetchAdminData, 4000); // Auto-refresh every 4 seconds
+    </script>
+</body>
+</html>

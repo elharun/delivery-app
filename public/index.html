@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UDS - Urgent Delivery Services</title>
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: #eef2f5; color: #333; }
+
+        /* Navigation Bar */
+        nav { background: #0066cc; color: white; display: flex; justify-content: space-between; align-items: center; padding: 12px 25px; flex-wrap: wrap; }
+        .logo { font-weight: bold; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+        .nav-links { display: flex; gap: 15px; align-items: center; }
+        .nav-links a { color: white; text-decoration: none; font-size: 14px; }
+        .btn-admin { background: #004499; padding: 6px 12px; border-radius: 4px; color: white; text-decoration: none; font-size: 13px; font-weight: bold; }
+
+        /* Container */
+        .container { max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+
+        /* Hero Banner */
+        .hero { background: linear-gradient(135deg, #ffffff 0%, #e8f4fc 100%); border-radius: 8px; padding: 20px; border: 1px solid #dcdcdc; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .hero-info { flex: 1; min-width: 280px; }
+        .hero-info h1 { color: #0055b3; font-size: 24px; margin-bottom: 10px; text-transform: uppercase; }
+        .hero-info ul { list-style: none; font-size: 14px; font-weight: bold; line-height: 1.8; color: #444; }
+        .hero-info ul li::before { content: "➔ "; color: #d9534f; }
+        .office-box { background: #fff; padding: 15px; border-radius: 6px; border-left: 5px solid #0066cc; box-shadow: 0 1px 4px rgba(0,0,0,0.1); min-width: 250px; font-size: 13px; }
+
+        /* Order Form Card */
+        .card { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 25px; margin-bottom: 25px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f0f0f0; padding-bottom: 12px; margin-bottom: 20px; }
+        .card-header h2 { font-size: 20px; color: #222; }
+
+        /* Grid Layout: Form Left, Map Right */
+        .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .order-grid { grid-template-columns: 1fr; } }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { font-size: 13px; font-weight: 600; color: #555; display: block; margin-bottom: 4px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        
+        /* Map Box */
+        #map { height: 280px; width: 100%; border-radius: 6px; border: 1px solid #ccc; }
+
+        .btn-submit { width: 100%; background: #0066cc; color: white; padding: 12px; border: none; border-radius: 4px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        .btn-submit:hover { background: #004499; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav>
+        <div class="logo">🛵 UDS <span>Urgent Delivery Services</span></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/employee">Driver App</a>
+            <a href="/login.html" class="btn-admin">Admin Login</a>
+        </div>
+    </nav>
+    <div class="container">
+        <!-- Hero Section -->
+        <div class="hero">
+            <div class="hero-info">
+                <h1>Urgent Delivery Services</h1>
+                <ul>
+                    <li>PICK UP AND DROP OFF</li>
+                    <li>OFFICE DELIVERY</li>
+                    <li>FOOD & MEDICINE DELIVERY</li>
+                    <li>WAY BILLING AND MORE...</li>
+                </ul>
+            </div>
+            <div class="office-box">
+                <strong>OFFICE ADDRESS:</strong><br>
+                NGURU, YOBE STATE,  NIGERIA<br><br>
+                <strong>GSM NUMBER:</strong><br>
+                +234 80 374 902 40
+                +234 70 892 945 05
+            </div>
+        </div>
+
+        <!-- Main Form & Map Card -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Order Form</h2>
+            </div>
+            
+            <form id="orderForm">
+                <div class="order-grid">
+                    <!-- Inputs -->
+                    <div>
+                        <div class="form-group">
+                            <label>Pickup Location:</label>
+                            <input type="text" id="pickup" placeholder="e.g. Area 11, Garki, Abuja" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Recipient Name:</label>
+                            <input type="text" id="recipientName" placeholder="Full Name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Recipient Phone Number:</label>
+                            <input type="tel" id="recipientPhone" placeholder="+234..." required>
+                        </div>
+                        <div class="form-group">
+                            <label>Payment Method:</label>
+                            <select id="payment">
+                                <option>Cash on Delivery</option>
+                                <option>Card Payment</option>
+                                <option>Bank Transfer</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Live Map -->
+                    <div>
+                        <label style="font-size:13px; font-weight:600; color:#555; display:block; margin-bottom:4px;">Live Delivery Map:</label>
+                        <div id="map"></div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit">Place New Order</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Leaflet JS for Map rendering -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize OpenStreetMap centered on Abuja (Default)
+        const map = L.map('map').setView([9.0765, 7.3986], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Add a marker for delivery target point
+        const marker = L.marker([9.0765, 7.3986]).addTo(map).bindPopup('Delivery Target Region').openPopup();
+
+        // Handle Order Submission
+        document.getElementById('orderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const pickup = document.getElementById('pickup').value;
+            const recipient = document.getElementById('recipientName').value;
+            const phone = document.getElementById('recipientPhone').value;
+
+            const response = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pickup, recipient, phone })
+            });
+
+            const result = await response.json();
+            alert('🎉 Order Placed Successfully!');
+            e.target.reset();
+        });
+    </script>
+</body>
+</html>
